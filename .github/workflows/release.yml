@@ -173,6 +173,9 @@ jobs:
           mkdir -p out
           cp android/app/build/outputs/apk/release/*.apk "out/AIR-DISPLAYPORT-${VERSION}-android.apk"
           ls -l out
+          echo "--- apk sanity:" | tee -a "$GITHUB_STEP_SUMMARY"
+          unzip -l "out/AIR-DISPLAYPORT-${VERSION}-android.apk" | grep -E "classes.dex|AndroidManifest|assets/public/(app.js|index.html|config.json)" | tee -a "$GITHUB_STEP_SUMMARY"
+          unzip -l "out/AIR-DISPLAYPORT-${VERSION}-android.apk" | grep -cE "META-INF/.*\.(RSA|SF)" | sed "s/^/signature files: /" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: android
