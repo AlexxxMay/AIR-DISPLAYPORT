@@ -225,11 +225,15 @@ jobs:
             | --- | --- | --- |
             | **Windows** | `AIR-DISPLAYPORT-*-win-x64.exe` | Windows 10/11, x64 |
             | **Windows (portable)** | `AIR-DISPLAYPORT-*-portable-x64.exe` | без установки |
-            | **macOS Intel** | `AIR-DISPLAYPORT-*-mac-x64.dmg` | macOS 11+ |
-            | **macOS Apple silicon** | `AIR-DISPLAYPORT-*-mac-arm64.dmg` | macOS 11+ |
+            | **macOS Intel / Apple silicon** | `AIR-DISPLAYPORT-*-mac-*.dmg` | macOS 11+ — собирается, когда доступен macOS-раннер |
             | **Android** | `AIR-DISPLAYPORT-*-android.apk` | Android 8.0+ |
 
-            **macOS:** сборка не подписана Apple Developer ID. Откройте dmg,
+            **macOS:** соберите dmg локально одной командой (нужен Mac):
+            ```bash
+            git clone https://github.com/AlexxxMay/AIR-DISPLAYPORT && cd AIR-DISPLAYPORT
+            npm ci && npm run dist:mac     # release/AIR-DISPLAYPORT-*-mac-{x64,arm64}.dmg
+            ```
+            Сборка не подписана Apple Developer ID. Откройте dmg,
             перетащите приложение в «Программы», затем щёлкните по нему
             **правой кнопкой → «Открыть»** (либо `xattr -dr com.apple.quarantine /Applications/AIR-DISPLAYPORT.app`).
 
