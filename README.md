@@ -51,7 +51,29 @@
 
 ---
 
-## Сборка
+## Готовые сборки (релиз 0.0.1)
+
+Скачать: <https://github.com/AlexxxMay/AIR-DISPLAYPORT/releases/tag/v0.0.1>
+
+| Платформа | Файл | Что делать |
+| --- | --- | --- |
+| **Windows 10/11 x64** | `AIR-DISPLAYPORT-0.0.1-win-x64.exe` | обычный установщик (NSIS), ярлыки в меню «Пуск» и на рабочем столе |
+| **Windows, без установки** | `AIR-DISPLAYPORT-0.0.1-portable-x64.exe` | запускается сразу из любого места, в т.ч. с флешки |
+| **Android 8.0+** | `AIR-DISPLAYPORT-0.0.1-android.apk` | установка из неизвестного источника; R8-minified release, debug-подпись |
+
+Windows SmartScreen покажет «Неизвестный издатель» (сборка не подписана сертификатом
+EV): «Подробнее» → «Выполнить в любом случае».
+
+Новые версии: `git tag vX.Y.Z && git push origin vX.Y.Z` — workflow `release`
+соберёт установщики на Windows/macOS-раннерах и приложит их к релизу.
+
+**macOS:** job `macos` в этом репозитории ждёт свободный macOS-раннер; на аккаунте,
+где он ещё ни разу не выделялся, DMG собирается на своём Mac командой ниже (или
+повторным прогоном workflow, когда раннер появится).
+
+---
+
+## Сборка из исходников
 
 Требуется Node.js 20.18+ (22 LTS рекомендуется). Все зависимости ставятся из npm.
 
@@ -68,8 +90,8 @@ npm run check:kotlin  # структурные проверки Kotlin (без J
 
 ```bash
 npm run dist:win
-# release/AIR-DISPLAYPORT-1.0.0-win-x64.exe       установщик (NSIS)
-# release/AIR-DISPLAYPORT-1.0.0-portable-x64.exe  portable
+# release/AIR-DISPLAYPORT-0.0.1-win-x64.exe       установщик (NSIS)
+# release/AIR-DISPLAYPORT-0.0.1-portable-x64.exe  portable
 ```
 
 Сборка кросс-компилируется на любой ОС (electron-builder скачает Windows-бинарники Electron).
@@ -78,8 +100,8 @@ npm run dist:win
 
 ```bash
 npm run dist:mac
-# release/AIR-DISPLAYPORT-1.0.0-mac-x64.dmg
-# release/AIR-DISPLAYPORT-1.0.0-mac-arm64.dmg
+# release/AIR-DISPLAYPORT-0.0.1-mac-x64.dmg
+# release/AIR-DISPLAYPORT-0.0.1-mac-arm64.dmg
 ```
 
 Без Apple Developer ID приложение не подписано: первый запуск — правой кнопкой → **Открыть**. Для нотаризации задайте `CSC_LINK`/`CSC_KEY_PASSWORD` и `APPLE_ID`/`APPLE_APP_SPECIFIC_PASSWORD`/`APPLE_TEAM_ID`.
@@ -90,16 +112,18 @@ npm run dist:mac
 
 ```bash
 npm run android:assets   # собирает веб-бандл и кладёт его в assets (SDK не нужен)
-cd android && ./gradlew assembleDebug
-# android/app/build/outputs/apk/debug/app-debug.apk
+cd android && gradle assembleRelease   # или assembleDebug
+# android/app/build/outputs/apk/release/app-release.apk
 ```
 
 Нужны JDK 17 и Android SDK 35 (`ANDROID_HOME`). Для подписанного релиза:
 
 ```bash
 export AIRDP_KEYSTORE=/path/release.jks AIRDP_KEYSTORE_PASS=... AIRDP_KEY_ALIAS=... AIRDP_KEY_PASS=...
-cd android && ./gradlew assembleRelease
+cd android && gradle assembleRelease
 # android/app/build/outputs/apk/release/app-release.apk
+# without a keystore the release APK is signed with the debug key, so it still
+# installs on a normal phone (that is what the release assets use)
 ```
 
 Минимальная версия Android — **8.0 (API 26)**: нужен `MediaProjection` + `MediaCodec` surface-input.
