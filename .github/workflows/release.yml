@@ -87,6 +87,8 @@ jobs:
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: ""
+      - name: Build the JS bundles
+        run: npm run build
       - name: Build dmgs (x64 + arm64)
         run: |
           set +e
