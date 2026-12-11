@@ -37,6 +37,9 @@
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn javax.annotation.**
 -dontwarn com.google.protobuf.**
+-dontwarn org.joda.time.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.conscrypt.**
 
 # Keep the JSON models we build reflectively (none) but keep org.json.
 -keep class org.json.** { *; }
