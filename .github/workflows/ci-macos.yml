@@ -1,0 +1,50 @@
+name: ci-macos
+
+# macOS-only builder. The macOS runner pool for this account is flaky (jobs sit
+# queued and are cancelled after ~15 minutes), so this exists to retry the dmg
+# without rebuilding Windows/APK. On failure the electron-builder log is pushed
+# to the `ci-maclog` branch.
+#
+#   git tag -f ci-macos && git push -f origin ci-macos
+
+on:
+  push:
+    tags: ["ci-macos*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Build dmgs
+        run: |
+          set +e
+          npx electron-builder --mac --x64 --publish never > /tmp/mac.log 2>&1
+          status=$?
+          if [ $status -ne 0 ]; then
+            git config user.name "ci"; git config user.email "ci@airdisplayport.local"
+            git checkout -q -B ci-maclog
+            { echo "exit=$status"; echo; tail -c 60000 /tmp/mac.log; } > ci-mac.log
+            git add -f ci-mac.log && git commit -q -m "ci: mac log for ${GITHUB_SHA}" && git push -q -f origin ci-maclog || true
+            tail -n 60 /tmp/mac.log
+            exit $status
+          fi
+          npx electron-builder --mac --arm64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg
+          if-no-files-found: error
+          path: |
+            release/*.dmg
+            release/*.zip
