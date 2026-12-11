@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#0d1526"/>
+        <stop offset="1" stop-color="#060a12"/>
+      </linearGradient>
+      <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#4da3ff"/>
+        <stop offset="0.5" stop-color="#38e2b0"/>
+        <stop offset="1" stop-color="#4da3ff"/>
+      </linearGradient>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="18" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
+    <rect x="6" y="6" width="1012" height="1012" rx="224" fill="none" stroke="#1b2b45" stroke-width="8"/>
+  <g transform="translate(0 0) scale(1)" filter="url(#glow)">
+    <!-- desktop -->
+    <rect x="150" y="330" width="330" height="230" rx="34" fill="none" stroke="#7f93b5" stroke-width="26"/>
+    <path d="M315 560 v66" stroke="#7f93b5" stroke-width="26" stroke-linecap="round"/>
+    <path d="M252 642 h126" stroke="#7f93b5" stroke-width="26" stroke-linecap="round"/>
+    <!-- phone -->
+    <rect x="700" y="256" width="180" height="360" rx="36" fill="none" stroke="url(#beam)" stroke-width="26"/>
+    <path d="M762 570 h56" stroke="url(#beam)" stroke-width="20" stroke-linecap="round"/>
+    <!-- beam -->
+    <path d="M470 470 C 560 470, 600 420, 700 420" fill="none" stroke="url(#beam)" stroke-width="30" stroke-linecap="round"/>
+    <path d="M470 500 C 560 500, 600 560, 700 560" fill="none" stroke="url(#beam)" stroke-width="30" stroke-linecap="round" stroke-dasharray="34 30" opacity="0.75"/>
+    <circle cx="470" cy="470" r="26" fill="url(#beam)"/>
+  </g>
+</svg>

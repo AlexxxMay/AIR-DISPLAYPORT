@@ -1,0 +1,31 @@
+# dependencies
+node_modules/
+
+# build output
+core/dist/
+electron/dist/
+ui/dist/
+release/
+dist/
+
+# android build artifacts (the android/ project sources are tracked)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/app/src/main/assets/public/
+android/app/src/main/assets/config.json
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# misc
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.env
+.env.local
+/tmp/

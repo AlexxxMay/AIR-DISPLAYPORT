@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@airdp/core": ["core/src/index.ts"],
+      "@airdp/core/node": ["core/src/node/index.ts"]
+    }
+  },
+  "include": ["core/src/**/*.ts", "electron/**/*.ts", "ui/src/**/*.ts"]
+}

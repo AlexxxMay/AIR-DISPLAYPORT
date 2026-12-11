@@ -1,0 +1,49 @@
+{
+  "name": "air-displayport",
+  "productName": "AIR-DISPLAYPORT",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AIR-DISPLAYPORT — ultra low-latency LAN screen & audio mirroring between desktop and phone",
+  "license": "Apache-2.0",
+  "author": "AIR-DISPLAYPORT",
+  "main": "electron/dist/main.cjs",
+  "engines": {
+    "node": ">=20.18"
+  },
+  "scripts": {
+    "build:core": "tsc -p core/tsconfig.json",
+    "build:ui": "node scripts/build-ui.mjs",
+    "build:electron": "node scripts/build-electron.mjs",
+    "build": "npm run build:core && npm run build:ui && npm run build:electron",
+    "start": "npm run build && electron .",
+    "test": "npm run build:core && node --test tests/*.test.mjs",
+    "typecheck": "tsc -p tsconfig.check.json --noEmit",
+    "icons": "node scripts/gen-icons.mjs",
+    "dist:win": "npm run build && electron-builder --win --x64 --publish never",
+    "dist:mac": "npm run build && electron-builder --mac --publish never",
+    "dist:linux": "npm run build && electron-builder --linux --publish never",
+    "android:assets": "npm run build:ui && node scripts/build-android.mjs",
+    "android:apk": "npm run android:assets && node scripts/build-android.mjs --build",
+    "android:build": "npm run android:assets && cd android && ./gradlew assembleDebug",
+    "android:release": "npm run android:assets && cd android && ./gradlew assembleRelease",
+    "preview": "npm run build:ui && node scripts/dev/preview-server.mjs",
+    "test:ui": "npm run build:ui && node scripts/dev/smoke-ui-desktop.mjs && node scripts/dev/smoke-ui-android.mjs",
+    "lint": "tsc -p tsconfig.check.json --noEmit --noUnusedLocals --noUnusedParameters && node scripts/check-bridge.mjs",
+    "check:bridge": "node scripts/check-bridge.mjs",
+    "check:kotlin": "python3 scripts/check-kotlin.py",
+    "check:all": "npm run lint && npm test && npm run test:ui"
+  },
+  "dependencies": {
+    "ws": "8.18.3"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "@types/node": "22.19.1",
+    "@types/ws": "8.18.2",
+    "electron": "33.4.11",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "happy-dom": "^15.11.7",
+    "typescript": "5.9.3"
+  }
+}

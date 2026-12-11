@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  AIR-DISPLAYPORT only talks to devices on the local network, over a plain
+  WebSocket: authentication is application-level HMAC over a pairing token and
+  the payload never leaves the Wi-Fi network. TLS is therefore not used, and
+  Android's default policy would block the session outright.
+
+  Android has no way to express an IP range in this file, so cleartext is
+  switched on for the process as a whole and kept honest by the code:
+    * the WebView may only load https://localhost (see MainActivity);
+    * the session client connects to addresses returned by LAN discovery and
+      to nothing else.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

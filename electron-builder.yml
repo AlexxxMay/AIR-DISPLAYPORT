@@ -1,0 +1,126 @@
+# AIR-DISPLAYPORT — desktop packaging.
+#
+# Artifacts:
+#   Windows  nsis installer (.exe) + portable, x64
+#   macOS    dmg + zip, x64 and arm64, minimum macOS 11 (Big Sur)
+#   Linux    AppImage + deb (nice to have, same code)
+#
+# Keep the payload small: only built JS, core, ws and the icons go in.
+
+appId: app.airdisplayport.stream
+productName: AIR-DISPLAYPORT
+copyright: Copyright © 2026 AIR-DISPLAYPORT
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - electron/dist/**/*
+  - ui/dist/desktop/**/*
+  - core/dist/**/*
+  - node_modules/ws/**/*
+  - package.json
+  - "!**/*.map"
+  - "!**/*.md"
+  - "!**/test/**"
+  - "!**/__tests__/**"
+
+asar: true
+asarUnpack:
+  - node_modules/ws/**/*
+
+compression: maximum
+removePackageScripts: true
+
+# Chromium is already ~150 MB packed; do not hoist unrelated locales.
+electronLanguages:
+  - en-US
+  - ru
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  icon: build/icon.ico
+  artifactName: AIR-DISPLAYPORT-${version}-win-${arch}.${ext}
+  legalTrademarks: AIR-DISPLAYPORT
+  requestedExecutionLevel: asInvoker
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: AIR-DISPLAYPORT
+  uninstallDisplayName: AIR-DISPLAYPORT
+  deleteAppDataOnUninstall: false
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  language: "1049"
+  installerLanguages:
+    - ru_RU
+    - en_US
+
+portable:
+  artifactName: AIR-DISPLAYPORT-${version}-portable-${arch}.${ext}
+
+mac:
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+    - target: zip
+      arch: [x64, arm64]
+  category: public.app-category.utilities
+  icon: build/icon.icns
+  artifactName: AIR-DISPLAYPORT-${version}-mac-${arch}.${ext}
+  # Required for screen capture + microphone on macOS 11+.
+  extendInfo:
+    NSCameraUsageDescription: AIR-DISPLAYPORT uses the camera only if you share it.
+    NSMicrophoneUsageDescription: AIR-DISPLAYPORT transmits your microphone to the paired device.
+    NSScreenCaptureUsageDescription: AIR-DISPLAYPORT streams your screen to the phone you paired with. Recording stays on your local network.
+    NSLocalNetworkUsageDescription: AIR-DISPLAYPORT finds your phone on the local Wi-Fi network. No traffic leaves your network.
+    NSBonjourServices:
+      - _airdp._udp
+      - _airdp._tcp
+    LSUIElement: false
+    NSHighResolutionCapable: true
+    NSSupportsAutomaticGraphicsSwitching: true
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  minimumSystemVersion: "11.0"
+  darkModeSupport: true
+  # Without an Apple Developer ID the dmg is unsigned; users right-click -> Open.
+  identity: null
+
+dmg:
+  title: AIR-DISPLAYPORT ${version}
+  iconSize: 100
+  contents:
+    - x: 140
+      y: 200
+      type: file
+    - x: 400
+      y: 200
+      type: link
+      path: /Applications
+
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Utility
+  icon: build/icon.png
+  artifactName: AIR-DISPLAYPORT-${version}-linux-${arch}.${ext}
+  desktop:
+    entry:
+      Name: AIR-DISPLAYPORT
+      Comment: Low-latency LAN screen mirroring
+      Categories: Utility;Network;
+
+publish: null

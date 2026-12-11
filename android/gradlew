@@ -1,0 +1,10 @@
+#!/bin/sh
+# Minimal Gradle launcher. The official wrapper jar is not checked in (binary);
+# gradle will bootstrap itself on the first run of a full checkout with
+# `gradle wrapper` if needed. CI images normally have Gradle 8.7+ on PATH.
+set -e
+if command -v gradle >/dev/null 2>&1; then
+  exec gradle "$@"
+fi
+echo "Gradle 8.7+ is required. Install it, or run: gradle wrapper --gradle-version 8.11.1" >&2
+exit 1

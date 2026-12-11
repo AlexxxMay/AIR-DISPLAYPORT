@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="airdp_bg">#070A12</color>
+    <color name="airdp_bg_elev">#0D1320</color>
+    <color name="airdp_accent">#38E2B0</color>
+    <color name="airdp_accent_dim">#1B7F66</color>
+    <color name="airdp_text">#E8EEF9</color>
+    <color name="airdp_text_dim">#93A2BD</color>
+    <color name="airdp_icon_bg">#0D1526</color>
+</resources>

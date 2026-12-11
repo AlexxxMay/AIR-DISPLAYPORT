@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AIR-DISPLAYPORT</string>
+    <string name="stream_channel">Трансляция экрана</string>
+    <string name="stream_channel_desc">Передача экрана на компьютер по локальной сети</string>
+    <string name="stream_notification_title">AIR-DISPLAYPORT</string>
+    <string name="stream_notification_text">Трансляция экрана идёт</string>
+    <string name="stream_notification_waiting">Ожидание подключения компьютера</string>
+    <string name="stream_notification_watching">Просмотр экрана компьютера</string>
+    <string name="permission_needed">Разрешение необходимо для трансляции</string>
+</resources>
