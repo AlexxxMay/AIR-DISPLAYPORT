@@ -79,8 +79,12 @@ class StreamService : Service() {
                 // The activity hands over the one-shot consent intent: this is
                 // the only place a MediaProjection may be created.
                 val code = intent.getIntExtra(EXTRA_PROJECTION_CODE, 0)
-                @Suppress("DEPRECATION")
-                val data = intent.getParcelableExtra(EXTRA_PROJECTION_DATA)
+                val data: Intent? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(EXTRA_PROJECTION_DATA, Intent::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(EXTRA_PROJECTION_DATA)
+                }
                 if (data != null) {
                     attachProjection(code, data)
                 } else if (projection == null) {

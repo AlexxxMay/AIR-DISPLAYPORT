@@ -119,7 +119,7 @@ class NativeBridge(
             context = activity,
             deviceId = app.identity.deviceId,
             deviceName = app.identity.deviceName,
-            onPeers = { peers -> emitJs("peers", peers) },
+            onPeers = { peers -> emitPeers(peers) },
             onInvite = { peer ->
                 // A paired desktop is asking for this phone's screen. Start
                 // immediately, with no tap: the token is already stored.
@@ -313,15 +313,21 @@ class NativeBridge(
         emitJs(event, payload)
     }
 
-    private fun emitJs(event: String, payload: JSONObject?) {
+    /** The peer list is an array; the JS bridge takes an object envelope. */
+    private fun emitPeers(peers: JSONArray) {
+        emitRaw("peers", peers.toString(), true)
+    }
+
+    private fun emitJs(event: String, payload: JSONObject?) =
+        emitRaw(event, payload?.toString() ?: "null", false)
+
+    private fun emitRaw(event: String, json: String, isArray: Boolean) {
+        // The peers channel is an array; wrap it in an envelope so the JS side
+        // always receives an object.
+        val payload = if (isArray) "{\"peers\":$json}" else json
         activity.runOnUiThread {
-                val js = "window.AirBridge&&window.AirBridge._on(${JSONObject.quote(event)},${payload?.toString() ?: "null"})"
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                webView.evaluateJavascript(js, null)
-            } else {
-                @Suppress("DEPRECATION")
-                webView.loadUrl("javascript:$js")
-            }
+            val js = "window.AirBridge&&window.AirBridge._on(${JSONObject.quote(event)},$payload)"
+            webView.evaluateJavascript(js, null)
         }
     }
 

@@ -119,21 +119,22 @@ class ScreenEncoder(
                         if (index == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) continue
                         if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) continue
                         if (index >= 0) {
-                            val buf = c.getOutputBuffer(index) ?: run {
-                                c.releaseOutputBuffer(index, false)
-                                continue
-                            }
-                            buf.position(bufferInfo.offset)
-                            buf.limit(bufferInfo.offset + bufferInfo.size)
-                            val bytes = ByteArray(bufferInfo.size)
-                            buf.get(bytes)
-                            val key = bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
-                            val isKey = bufferInfo.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0 || key
-                            if (key) {
-                                // Extract SPS/PPS out of the config buffer for vcfg.
-                                extractSpsPps(bytes)?.let { (sps, pps) -> onConfig(sps, pps) }
-                            } else if (bytes.isNotEmpty()) {
-                                onSample(bytes, isKey, bufferInfo.presentationTimeUs)
+                            // `continue` cannot cross an inline lambda, so the
+                            // buffer path is a plain block.
+                            val buf = c.getOutputBuffer(index)
+                            if (buf != null) {
+                                buf.position(bufferInfo.offset)
+                                buf.limit(bufferInfo.offset + bufferInfo.size)
+                                val bytes = ByteArray(bufferInfo.size)
+                                buf.get(bytes)
+                                val key = bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
+                                val isKey = bufferInfo.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0 || key
+                                if (key) {
+                                    // Extract SPS/PPS out of the config buffer for vcfg.
+                                    extractSpsPps(bytes)?.let { (sps, pps) -> onConfig(sps, pps) }
+                                } else if (bytes.isNotEmpty()) {
+                                    onSample(bytes, isKey, bufferInfo.presentationTimeUs)
+                                }
                             }
                             c.releaseOutputBuffer(index, false)
                         }

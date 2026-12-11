@@ -155,10 +155,12 @@ class MainActivity : AppCompatActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == NativeBridge.REQUEST_MEDIA_PROJECTION) {
-            NativeBridgeHolder.bridge?.onProjectionResult(resultCode, data)
             if (resultCode == RESULT_OK && data != null) {
-                NativeBridgeHolder.bridge?.storeProjection(resultCode, data)
+                // Kept in a companion object: the consent survives an activity
+                // recreation between the system dialog and pressing "start".
+                NativeBridge.storeProjection(resultCode, data)
             }
+            NativeBridgeHolder.bridge?.onProjectionResult(resultCode, data)
         }
     }
 
