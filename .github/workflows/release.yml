@@ -75,6 +75,9 @@ jobs:
   macos:
     needs: test
     runs-on: macos-latest
+    # The dmg is a bonus: this account currently gets no macOS runners, and a
+    # 15-minute queue must not stall the Windows/APK release.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -163,9 +166,12 @@ jobs:
 
   # --------------------------------------------------------------- publish
   release:
-    needs: [windows, macos, android]
+    needs: [windows, android, macos]
+    # Run even if the macOS job was cancelled/queued forever.
+    if: |
+      always() && needs.windows.result == 'success' && needs.android.result == 'success' &&
+      (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -180,6 +186,12 @@ jobs:
           mkdir -p out
           find dist -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.apk' \) -print -exec cp {} out/ \;
           ls -lh out
+
+      - name: Add the macOS dmg when the runner was available
+        run: |
+          if ls out/*.dmg >/dev/null 2>&1; then echo "dmg present"; else
+            echo "::warning::macOS runner was unavailable; this release has no dmg yet"
+          fi
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
