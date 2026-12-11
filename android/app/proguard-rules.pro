@@ -28,6 +28,16 @@
 -keep class androidx.security.crypto.** { *; }
 -keep class com.google.crypto.tink.** { *; }
 
+# Tink pulls in an optional Google API client (remote keysets) that we never
+# use. R8 fails the release build on the missing class, so suppress it: nothing
+# in this app calls KeysDownloader.
+-dontwarn com.google.api.client.http.**
+-dontwarn com.google.api.client.util.**
+-dontwarn com.google.auth.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
+-dontwarn com.google.protobuf.**
+
 # Keep the JSON models we build reflectively (none) but keep org.json.
 -keep class org.json.** { *; }
 
