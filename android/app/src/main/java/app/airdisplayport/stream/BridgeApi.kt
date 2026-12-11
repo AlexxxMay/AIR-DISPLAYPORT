@@ -30,12 +30,13 @@ class BridgeApi(private val activity: Activity) {
                     okBool(true)
                 }
                 "requestScreenCapture" -> okBool(bridge.requestScreenCapture())
-                "startStreaming" -> {
+                "startStreaming", "startStreamingTo" -> {
                     val a = org.json.JSONObject(argsJson)
                     okJson(
-                        bridge.startStreaming(
+                        bridge.startStreamingTo(
                             a.getString("host"),
                             a.optInt("port", 47841),
+                            a.optString("peerId").takeIf { it.isNotBlank() },
                             a.optString("code").takeIf { it.isNotBlank() },
                             a.optString("token").takeIf { it.isNotBlank() },
                             a.optString("quality", "auto"),
@@ -48,12 +49,13 @@ class BridgeApi(private val activity: Activity) {
                     bridge.viewerKeyframe()
                     okBool(true)
                 }
-                "startViewing" -> {
+                "startViewing", "startViewingPeer" -> {
                     val a = org.json.JSONObject(argsJson)
                     okBool(
-                        bridge.startViewing(
+                        bridge.startViewingPeer(
                             a.getString("host"),
                             a.optInt("port", 47841),
+                            a.optString("peerId").takeIf { it.isNotBlank() },
                             a.optString("token").takeIf { it.isNotBlank() },
                             a.optString("quality", "auto"),
                         ),

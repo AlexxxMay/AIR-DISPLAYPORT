@@ -43,6 +43,8 @@ class ScreenEncoder(
     private var codec: MediaCodec? = null
     private var inputSurface: Surface? = null
     private var virtualDisplay: VirtualDisplay? = null
+    private var thread: HandlerThread? = null
+    private var handler: Handler? = null
 
     val codecName: String
         get() = try {
@@ -52,8 +54,14 @@ class ScreenEncoder(
         }
 
     fun start() {
+        if (codec != null) return
+        // One long-lived thread for the codec callbacks and the drain loop;
+        // stop() quits it, otherwise every start would leak a thread and the
+        // MediaCodec would outlive its owner.
         val thread = HandlerThread("airdp-encode").apply { start() }
+        this.thread = thread
         val handler = Handler(thread.looper)
+        this.handler = handler
         try {
             val format = MediaFormat.createVideoFormat(MIME, width, height).apply {
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
@@ -106,7 +114,7 @@ class ScreenEncoder(
                 val c = this@ScreenEncoder.codec ?: return
                 try {
                     while (true) {
-                        val index = c.dequeueOutputBuffer(bufferInfo, 2000)
+                        val index = c.dequeueOutputBuffer(bufferInfo, DEQUEUE_TIMEOUT_US)
                         if (index == MediaCodec.INFO_TRY_AGAIN_LATER) break
                         if (index == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) continue
                         if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) continue
@@ -136,7 +144,10 @@ class ScreenEncoder(
                     onError("Ошибка энкодера: ${e.message}")
                     return
                 }
-                if (this@ScreenEncoder.codec === c) handler.post(this)
+                // Re-arm with a short delay: an immediate re-post turns the
+                // drain loop into a spin that costs a full core on mid-range
+                // phones, which is exactly the battery we are trying to save.
+                if (this@ScreenEncoder.codec === c) handler.postDelayed(this, REARM_MS)
             }
         })
     }
@@ -162,6 +173,10 @@ class ScreenEncoder(
     }
 
     fun stop() {
+        // Detach the drain loop first: the runnable re-posts itself while
+        // `codec` is non-null, so clear it before tearing the codec down.
+        val c = codec
+        codec = null
         try {
             virtualDisplay?.release()
         } catch (_: Exception) {
@@ -173,11 +188,20 @@ class ScreenEncoder(
         }
         inputSurface = null
         try {
-            codec?.stop()
-            codec?.release()
+            c?.stop()
         } catch (_: Exception) {
         }
-        codec = null
+        try {
+            c?.release()
+        } catch (_: Exception) {
+        }
+        handler?.removeCallbacksAndMessages(null)
+        handler = null
+        try {
+            thread?.quitSafely()
+        } catch (_: Exception) {
+        }
+        thread = null
     }
 
     private fun densityDpi(): Int {
@@ -217,5 +241,8 @@ class ScreenEncoder(
     companion object {
         private const val TAG = "AirScreenEncoder"
         private const val MIME = "video/avc"
+        /** 8 ms: drains a full pipeline burst, then yields to the codec. */
+        private const val DEQUEUE_TIMEOUT_US = 8_000L
+        private const val REARM_MS = 2L
     }
 }

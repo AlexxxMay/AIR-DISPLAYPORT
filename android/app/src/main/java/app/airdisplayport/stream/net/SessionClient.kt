@@ -37,6 +37,12 @@ class SessionClient(
         fun onError(message: String)
         /** Called with a fresh token after a successful first-time pairing. */
         fun onToken(deviceId: String, token: String) {}
+
+        /** hello-ack verdict: does the desktop still recognise our token? */
+        fun onHello(paired: Boolean) {}
+
+        /** The desktop's device id, as advertised in hello-ack. */
+        fun onHelloId(id: String) {}
         /** Raw binary media from the peer (desktop -> phone viewer). */
         fun onBinary(bytes: ByteArray) {}
     }
@@ -140,7 +146,10 @@ class SessionClient(
                 offsetMs = System.currentTimeMillis() - msg.optLong("time")
                 val peer = msg.optJSONObject("dev")
                 peerName = peer?.optString("name") ?: "Компьютер"
-                if (token != null && msg.optBoolean("paired")) {
+                if (peer != null) callbacks.onHelloId(peer.optString("id"))
+                val paired = msg.optBoolean("paired", false)
+                callbacks.onHello(paired)
+                if (paired && !token.isNullOrBlank()) {
                     val time = System.currentTimeMillis() - offsetMs
                     val mac = hmac(token!!, "airdp-auth|1|$deviceId|$nonce|$time")
                     webSocket.send(
@@ -152,7 +161,7 @@ class SessionClient(
                             .put("mac", mac)
                             .toString(),
                     )
-                } else if (pairCode != null) {
+                } else if (!pairCode.isNullOrBlank()) {
                     sendVerify(webSocket)
                 } else {
                     callbacks.onError("PAIR_REQUIRED")
@@ -191,8 +200,9 @@ class SessionClient(
     }
 
     private fun sendVerify(webSocket: WebSocket) {
+        val code = pairCode ?: return
         val time = System.currentTimeMillis() - offsetMs
-        val mac = hmac("pair:$pairCode:4000", "airdp-pair|1|$deviceId|$nonce|$time")
+        val mac = hmac("pair:$code:$PAIR_KDF_ITERATIONS", "airdp-pair|1|$deviceId|$nonce|$time")
         webSocket.send(
             JSONObject()
                 .put("t", "verify")
@@ -220,5 +230,8 @@ class SessionClient(
 
     companion object {
         private const val TAG = "AirSession"
+
+        /** Must match core/src/pairing.ts (PAIR_KDF_ITERATIONS). */
+        private const val PAIR_KDF_ITERATIONS = 4000
     }
 }

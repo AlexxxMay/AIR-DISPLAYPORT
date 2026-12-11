@@ -239,9 +239,10 @@ export function createAndroidBridge(): Record<string, unknown> {
         });
         if (!projectionGranted) throw new Error("Нет разрешения на захват экрана");
       }
-      call("startStreaming", {
+      call("startStreamingTo", {
         host: target,
         port,
+        peerId: chosen?.id ?? "",
         code: (options.code as string | undefined) ?? "",
         token,
         quality: (options.quality as string | undefined) ?? "auto",
@@ -332,10 +333,11 @@ export function createAndroidBridge(): Record<string, unknown> {
      * connection and because Android otherwise freezes the socket when the
      * screen goes off. Frames arrive back through the "media" event below.
      */
-    startViewing(target: { host: string; port: number; token?: string; quality?: string }): void {
-      call("startViewing", {
+    startViewing(target: { host: string; port: number; id?: string; token?: string; quality?: string }): void {
+      call("startViewingPeer", {
         host: target.host,
         port: target.port,
+        peerId: target.id ?? "",
         token: target.token ?? "",
         quality: target.quality ?? "auto",
       });

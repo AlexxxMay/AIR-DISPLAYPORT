@@ -41,6 +41,10 @@ class StreamService : Service() {
     private val stopRequested = AtomicBoolean(false)
     private var targetHost = ""
     private var targetPort = 47841
+    private var targetId = ""
+
+    /** The desktop's device id as advertised in hello-ack. */
+    private var peerId = ""
     private var pairCode: String? = null
     private var token: String? = null
     private var qualityId = "auto"
@@ -53,6 +57,11 @@ class StreamService : Service() {
         fun service(): StreamService = this@StreamService
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        isRunning = true
+    }
+
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -60,17 +69,32 @@ class StreamService : Service() {
             ACTION_START -> {
                 targetHost = intent.getStringExtra(EXTRA_HOST) ?: return START_NOT_STICKY
                 targetPort = intent.getIntExtra(EXTRA_PORT, 47841)
+                targetId = intent.getStringExtra(EXTRA_PEER_ID) ?: ""
                 pairCode = intent.getStringExtra(EXTRA_CODE)
                 token = intent.getStringExtra(EXTRA_TOKEN)
                 qualityId = intent.getStringExtra(EXTRA_QUALITY) ?: "auto"
                 wantAudio = intent.getBooleanExtra(EXTRA_AUDIO, false)
                 wantMic = intent.getBooleanExtra(EXTRA_MIC, false)
+                viewerMode = false
+                // The activity hands over the one-shot consent intent: this is
+                // the only place a MediaProjection may be created.
+                val code = intent.getIntExtra(EXTRA_PROJECTION_CODE, 0)
+                @Suppress("DEPRECATION")
+                val data = intent.getParcelableExtra(EXTRA_PROJECTION_DATA)
+                if (data != null) {
+                    attachProjection(code, data)
+                } else if (projection == null) {
+                    notifyUi("error", JSONObject().put("message", "Нет разрешения на захват экрана"))
+                    stopEverything()
+                    return START_NOT_STICKY
+                }
                 startForegroundWithNotification(getString(R.string.stream_notification_waiting))
                 connect()
             }
             ACTION_VIEW -> {
                 targetHost = intent.getStringExtra(EXTRA_HOST) ?: return START_NOT_STICKY
                 targetPort = intent.getIntExtra(EXTRA_PORT, 47841)
+                targetId = intent.getStringExtra(EXTRA_PEER_ID) ?: ""
                 token = intent.getStringExtra(EXTRA_TOKEN)
                 pairCode = intent.getStringExtra(EXTRA_CODE)
                 qualityId = intent.getStringExtra(EXTRA_QUALITY) ?: "auto"
@@ -125,6 +149,12 @@ class StreamService : Service() {
 
     /** Inject the MediaProjection permission result granted by MainActivity. */
     fun attachProjection(resultCode: Int, data: Intent) {
+        // A previous projection must be released first: Android only grants one
+        // active MediaProjection per consent token.
+        try {
+            projection?.stop()
+        } catch (_: Exception) {
+        }
         val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         projection = manager.getMediaProjection(resultCode, data)
         projection?.registerCallback(object : MediaProjection.Callback() {
@@ -159,9 +189,12 @@ class StreamService : Service() {
             }
 
             override fun onToken(deviceId: String, token: String) {
+                // Store under the *desktop's* id, otherwise the next session
+                // cannot find it. The id comes from the hello-ack peer block.
+                val key = peerId.ifBlank { targetHost }
                 if (token.isNotBlank()) {
-                    app.secureStore.saveToken(deviceId, token)
-                    notifyUi("token", JSONObject().put("token", token))
+                    app.secureStore.saveToken(key, token)
+                    notifyUi("token", JSONObject().put("token", token).put("desktopId", key))
                 }
             }
 
@@ -177,6 +210,20 @@ class StreamService : Service() {
                         if (!isStreaming) startEncoder()
                     }
                     else -> notifyUi("control", json)
+                }
+            }
+
+            /** hello-ack tells us whether the desktop still knows us. */
+            override fun onHelloId(id: String) {
+                peerId = id
+            }
+
+            override fun onHello(paired: Boolean) {
+                if (!paired && token != null) {
+                    // Stale token (the desktop forgot this phone): fall back to
+                    // the pairing code instead of failing the session.
+                    token = null
+                    notifyUi("discovery:trusted-reset", null)
                 }
             }
 
@@ -205,8 +252,10 @@ class StreamService : Service() {
             }
         })
         this.client = client
-        val stored = (application as AirApp).secureStore.tokenFor(app.identity.deviceId)
-        client.connect(targetHost, targetPort, pairCode, token ?: stored, null)
+        // Tokens are keyed by the desktop's device id. We learn it from its
+        // discovery beacon ("targetId"); fall back to the host address.
+        val stored = app.secureStore.tokenFor(targetId.ifBlank { targetHost })
+        client.connect(targetHost, targetPort, pairCode, token ?: stored, targetId)
     }
 
     private fun startEncoder() {
@@ -284,6 +333,7 @@ class StreamService : Service() {
     fun stopEverything() {
         stopRequested.set(true)
         isStreaming = false
+        viewerMode = false
         encoder?.stop()
         encoder = null
         client?.close()
@@ -299,6 +349,7 @@ class StreamService : Service() {
         handler = null
         notifyUi("stopped", null)
         stopForeground(STOP_FOREGROUND_REMOVE)
+        isRunning = false
         stopSelf()
     }
 
@@ -321,6 +372,7 @@ class StreamService : Service() {
     }
 
     override fun onDestroy() {
+        isRunning = false
         stopRequested.set(true)
         encoder?.stop()
         client?.close()
@@ -337,6 +389,17 @@ class StreamService : Service() {
         const val ACTION_KEYFRAME = "app.airdisplayport.stream.KEYFRAME"
         const val ACTION_STOP = "app.airdisplayport.stream.STOP"
         const val EXTRA_HOST = "host"
+        const val EXTRA_PEER_ID = "peerId"
+        const val EXTRA_PROJECTION_CODE = "projectionCode"
+        const val EXTRA_PROJECTION_DATA = "projectionData"
+
+        /** True while the service instance exists; the bridge checks it before
+         *  sending control intents (a background start to a dead service is
+         *  refused on Android 8+ and would throw). */
+        @Volatile
+        var isRunning: Boolean = false
+            private set
+
         const val EXTRA_PORT = "port"
         const val EXTRA_CODE = "code"
         const val EXTRA_TOKEN = "token"

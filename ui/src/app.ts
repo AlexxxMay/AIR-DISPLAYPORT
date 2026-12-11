@@ -455,7 +455,7 @@ function renderStatusbar(): HTMLElement {
   return h(
     "footer",
     { class: "statusbar" },
-    h("div", { class: "item" }, h("span", null, "v"), h("b", null, state.info?.version ?? "1.0.0")),
+    h("div", { class: "item" }, h("span", null, "v"), h("b", null, state.info?.version ?? "0.0.1")),
     h("div", { class: "item" }, state.info?.platform === "darwin" ? "macOS" : state.info?.platform === "win32" ? "Windows" : "Linux", h("b", null, state.info?.arch ?? "x64")),
     s
       ? h(
@@ -1344,7 +1344,7 @@ function renderSettings(): HTMLElement {
         "div",
         { class: "row" },
         h("div", { class: "grow" }, h("div", { class: "label" }, "AIR-DISPLAYPORT")),
-        h("span", { class: "code-chip" }, `v${state.info?.version ?? "1.0.0"}`),
+        h("span", { class: "code-chip" }, `v${state.info?.version ?? "0.0.1"}`),
       ),
       h(
         "div",
@@ -1460,11 +1460,12 @@ function startViewer(peer: PeerDto, target: { address?: string; port?: number; t
     // The phone cannot open ws:// from an https:// page; StreamService does it
     // natively and streams frames back as "media" events.
     const phoneAir = air as unknown as {
-      startViewing?: (t: { host: string; port: number; token?: string; quality?: string }) => void;
+      startViewing?: (t: { host: string; port: number; id?: string; token?: string; quality?: string }) => void;
     };
     phoneAir.startViewing?.({
       host: target.address as string,
       port: target.port ?? 47841,
+      id: peer.id,
       token: target.token,
       quality: state.quality,
     });

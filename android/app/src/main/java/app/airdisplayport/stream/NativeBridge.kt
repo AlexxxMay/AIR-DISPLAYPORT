@@ -45,6 +45,7 @@ class NativeBridge(
         BridgeBus.unregister(this)
         discovery?.stop()
         discovery = null
+        serviceBound = null
     }
 
     /* ---------------- identity & environment ---------------- */
@@ -124,7 +125,7 @@ class NativeBridge(
                 // immediately, with no tap: the token is already stored.
                 val app = activity.application as AirApp
                 val token = app.secureStore.tokenFor(peer.id)
-                if (!token.isNullOrBlank() && lastProjectionData != null) {
+                if (!token.isNullOrBlank() && hasProjection()) {
                     emitJs("invite", JSONObject().put("from", peer.name).put("id", peer.id))
                     startStreaming(peer.address, peer.port ?: 47841, null, token, "auto", false, false)
                 }
@@ -158,10 +159,7 @@ class NativeBridge(
 
     fun onProjectionResult(resultCode: Int, data: Intent?) {
         val ok = resultCode == Activity.RESULT_OK && data != null
-        if (ok && data != null) {
-            lastProjectionCode = resultCode
-            lastProjectionData = data
-        }
+        if (ok && data != null) storeProjection(resultCode, data)
         emitJs("projection", JSONObject().put("granted", ok))
     }
 
@@ -170,8 +168,15 @@ class NativeBridge(
      * successful requestScreenCapture().
      */
     @JavascriptInterface
-    fun startStreaming(host: String, port: Int, code: String?, token: String?, quality: String, audio: Boolean, mic: Boolean): Boolean {
-        val data = lastProjectionData ?: return false
+    fun startStreaming(host: String, port: Int, code: String?, token: String?, quality: String, audio: Boolean, mic: Boolean): Boolean =
+        startStreamingTo(host, port, null, code, token, quality, audio, mic)
+
+    /** Same, but with the peer's device id (needed for token storage). */
+    @JavascriptInterface
+    fun startStreamingTo(host: String, port: Int, peerId: String?, code: String?, token: String?, quality: String, audio: Boolean, mic: Boolean): Boolean {
+        // The projection consent Intent cannot be re-created, so it has to ride
+        // in the start intent: the service builds the MediaProjection itself.
+        val granted = takeProjection() ?: return false
         val intent = Intent(activity, StreamService::class.java).apply {
             action = StreamService.ACTION_START
             putExtra(StreamService.EXTRA_HOST, host)
@@ -181,8 +186,10 @@ class NativeBridge(
             putExtra(StreamService.EXTRA_QUALITY, quality)
             putExtra(StreamService.EXTRA_AUDIO, audio)
             putExtra(StreamService.EXTRA_MIC, mic)
+            putExtra(StreamService.EXTRA_PEER_ID, peerId ?: "")
+            putExtra(StreamService.EXTRA_PROJECTION_CODE, granted.first)
+            putExtra(StreamService.EXTRA_PROJECTION_DATA, granted.second)
         }
-        lastProjectionData = null
         ContextCompat.startForegroundService(activity, intent)
         return true
     }
@@ -193,11 +200,17 @@ class NativeBridge(
      * foreground service to survive the screen turning off.
      */
     @JavascriptInterface
-    fun startViewing(host: String, port: Int, token: String?, quality: String): Boolean {
+    fun startViewing(host: String, port: Int, token: String?, quality: String): Boolean =
+        startViewingPeer(host, port, null, token, quality)
+
+    /** Same, but with the desktop's device id (needed for token storage). */
+    @JavascriptInterface
+    fun startViewingPeer(host: String, port: Int, peerId: String?, token: String?, quality: String): Boolean {
         val intent = Intent(activity, StreamService::class.java).apply {
             action = StreamService.ACTION_VIEW
             putExtra(StreamService.EXTRA_HOST, host)
             putExtra(StreamService.EXTRA_PORT, port)
+            putExtra(StreamService.EXTRA_PEER_ID, peerId ?: "")
             if (token != null) putExtra(StreamService.EXTRA_TOKEN, token)
             putExtra(StreamService.EXTRA_QUALITY, quality)
         }
@@ -208,14 +221,18 @@ class NativeBridge(
     /** Ask the desktop to send an IDR (the phone's decoder lost sync). */
     @JavascriptInterface
     fun viewerKeyframe() {
-        val intent = Intent(activity, StreamService::class.java).setAction(StreamService.ACTION_KEYFRAME)
-        activity.startService(intent)
+        if (!StreamService.isRunning) return
+        activity.startService(
+            Intent(activity, StreamService::class.java).setAction(StreamService.ACTION_KEYFRAME),
+        )
     }
 
     @JavascriptInterface
     fun stopStreaming() {
-        val intent = Intent(activity, StreamService::class.java).setAction(StreamService.ACTION_STOP)
-        activity.startService(intent)
+        if (!StreamService.isRunning) return
+        activity.startService(
+            Intent(activity, StreamService::class.java).setAction(StreamService.ACTION_STOP),
+        )
     }
 
     @JavascriptInterface
@@ -308,25 +325,42 @@ class NativeBridge(
         }
     }
 
-    /* ---------------- projection handoff ---------------- */
-
-    private var lastProjectionCode: Int = 0
-    private var lastProjectionData: Intent? = null
-
-    fun storeProjection(resultCode: Int, data: Intent) {
-        lastProjectionCode = resultCode
-        lastProjectionData = data
-    }
-
-    fun pendingProjectionResult(): Pair<Int, Intent>? {
-        val data = lastProjectionData ?: return null
-        return lastProjectionCode to data
-    }
-
     companion object {
         private const val REQUEST_PERMISSION = 1001
         private const val REQUEST_NOTIFICATIONS = 1002
         const val REQUEST_MEDIA_PROJECTION = 1003
+
+        /**
+         * The MediaProjection consent captured by MainActivity. It cannot be
+         * re-created, and the activity may be recreated (rotation, theme
+         * change) between the system dialog and the user pressing start, so it
+         * is kept here rather than on the activity-scoped bridge instance.
+         */
+        @Volatile
+        private var grantedCode: Int = 0
+
+        @Volatile
+        private var grantedData: Intent? = null
+
+        fun storeProjection(resultCode: Int, data: Intent) {
+            grantedCode = resultCode
+            grantedData = data
+        }
+
+        fun peekProjection(): Pair<Int, Intent>? {
+            val data = grantedData ?: return null
+            return grantedCode to data
+        }
+
+        fun takeProjection(): Pair<Int, Intent>? {
+            val data = grantedData ?: return null
+            val code = grantedCode
+            grantedData = null
+            grantedCode = 0
+            return code to data
+        }
+
+        fun hasProjection(): Boolean = grantedData != null
     }
 }
 

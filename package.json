@@ -1,7 +1,7 @@
 {
   "name": "air-displayport",
   "productName": "AIR-DISPLAYPORT",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "AIR-DISPLAYPORT — ultra low-latency LAN screen & audio mirroring between desktop and phone",
   "license": "Apache-2.0",

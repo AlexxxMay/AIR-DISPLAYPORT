@@ -22,7 +22,10 @@ const jsMethods = new Set(
   [...bridgeTs.matchAll(/\bcall(?:Raw)?(?:<[^>]*>)?\(\s*"([a-zA-Z]+)"/g)].map((m) => m[1]),
 );
 const kotlinMethods = new Set(
-  [...bridgeApi.matchAll(/^\s*"([a-zA-Z]+)"\s*->/gm)].map((m) => m[1]),
+  // `"a" ->` and `"a", "b" ->` case labels
+  [...bridgeApi.matchAll(/^\s*((?:"[a-zA-Z]+"\s*,?\s*)+)->/gm)].flatMap((m) =>
+    [...m[1].matchAll(/"([a-zA-Z]+)"/g)].map((x) => x[1]),
+  ),
 );
 
 // Events Kotlin pushes into the WebView: "_on(channel, …)".

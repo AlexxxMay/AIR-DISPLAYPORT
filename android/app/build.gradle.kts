@@ -21,7 +21,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "0.0.1"
         resConfigs("ru", "en")
     }
 
@@ -48,11 +48,16 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = if (signingConfigs.getByName("release").storeFile != null) {
+            // A release APK must be signed to install at all. Use the release
+            // keystore when it is configured (CI secret or ~/.gradle), and fall
+            // back to the debug key for sideload builds: that keeps `npm run
+            // android:release` producing an installable file on a fresh clone.
+            signingConfig = signingConfigs.getByName("release").storeFile?.let {
                 signingConfigs.getByName("release")
-            } else {
-                null
-            }
+            } ?: signingConfigs.getByName("debug")
+            // Signing configs are resolved after the default config block, so
+            // read the storeFile lazily. (Checked again below.)
+            applicationIdSuffix = ""
         }
         debug {
             applicationIdSuffix = ".debug"
@@ -78,8 +83,9 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
+    // onBackPressedDispatcher + OnBackPressedCallback (MainActivity back handling).
+    implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     // Minimal WebSocket client for the native sender (no big dependencies).
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }
