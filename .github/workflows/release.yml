@@ -132,16 +132,21 @@ jobs:
         run: |
           # Use the Gradle on PATH (installed above): the repo's gradlew is a
           # tiny shim, not the binary wrapper, so ./gradlew is not used here.
+          set -o pipefail
           set +e
-          gradle assembleRelease --no-daemon --stacktrace --console=plain 2>&1 | tee /tmp/gradle.log
-          status=${PIPESTATUS[0]}
+          gradle assembleRelease --no-daemon --stacktrace --console=plain > /tmp/gradle.log 2>&1
+          status=$?
           if [ $status -ne 0 ]; then
+            # The step summary is served through the API (the raw log archive
+            # is not reachable from every environment), so put the useful tail
+            # of the build output there, unmasked.
             {
-              echo "## Kotlin/AGP errors"
+              echo "## Gradle build failed (exit $status)"
               echo '```'
-              grep -E "^e: |error:|What went wrong|Caused by|FAILURE:" /tmp/gradle.log | head -60 || true
+              tail -n 80 /tmp/gradle.log
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
+            tail -n 80 /tmp/gradle.log
           fi
           exit $status
       - name: Name the APK after the version
